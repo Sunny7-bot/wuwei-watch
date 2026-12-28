@@ -21,23 +21,23 @@ function render(){
  $('tabs').innerHTML=tabs.map((t,i)=>'<button class="'+(i===tab?'active':'')+'" data-i="'+i+'">'+t+'</button>').join('')
  const filter=x=>[x.n,x.id,x.sector,x.name,x.reason].join(' ').includes($('q').value.trim())
  const b=a.breadth,v=a.verify,boards=(a.boards||[]).filter(filter),top=a.top||[],picks=top.flatMap(x=>x.picks.map(y=>({...y,group:x.n}))).filter(filter)
- const prices=list=>table('名称|代码|收盘|日涨跌|周涨跌|量比|结构|依据',list.map(x=>[esc(x.n),esc(x.id),esc(x.base),pct(x.r?.[0]),pct(x.r?.[1]),esc(x.v),esc(x.phase),esc(x.reason)]))
+ const prices=list=>table('名称|代码|收盘|日涨跌|5日涨跌|量比|结构|依据',list.map(x=>[esc(x.n),esc(x.id),esc(x.base),pct(x.r?.[0]),pct(x.r?.[2]),esc(x.v),esc(x.phase),esc(x.reason)]))
  const leaders=()=>top.map(x=>section(x.n+'　'+(x.reason||''),prices(x.picks.filter(filter)))).join('')
  const follow=()=>table('标的|入选日|状态|跟踪日数|最新价|涨跌|回撤|相对指数|失效日|初始依据',a.follow.filter(filter).map(x=>[esc(x.n),esc(x.date),esc(x.state),esc(x.nDays),esc(x.c),pct(x.gain),pct(x.dd),pct(x.vs),esc(x.fail),esc(x.reason)]))
- const waves=()=>cards(a.waves.filter(filter).map(x=>[x.sector+' · '+x.id,esc(x.name),x.status+' · 收盘 '+x.price+' · 启动日 '+x.start+' · '+x.kind+' · 启动高点 '+x.high+' · 成交量为首日 '+(x.volPct??'—')+'%']))
- const report=()=>section('收盘复盘','<pre>'+esc(a.text||[a.regime,a.action,...top.map(x=>x.n+'　'+x.reason+'　'+x.picks.map(y=>y.n).join('、'))].filter(Boolean).join('\n')||'该日仅存跟踪与验证档案')+'</pre>')
+ const waves=()=>cards(a.waves.filter(filter).map(x=>[x.sector+' · '+x.id,esc(x.name),(x.status||'待核')+' · 收盘 '+(x.price??'待核')+' · 启动日 '+x.start+' · '+x.kind+' · 启动高点 '+x.high+' · 启动低点 '+(x.low??'待核')+' · 回调 '+(x.age??'—')+' 日 · 成交量为首日 '+(x.volPct??'—')+'%']))
+ const report=()=>section('收盘复盘','<pre>'+esc(a.text||['量价规则自动复盘 · '+a.day,a.regime,a.action,'上涨 '+a.breadth?.up+' 家，下跌 '+a.breadth?.dn+' 家，覆盖 '+a.breadth?.n+' / '+a.breadth?.total,'强势板块与候选（仅观察）',...top.map(x=>x.n+'　'+x.reason+'　'+x.picks.map(y=>y.n).join('、')), '核验条件：次日比较板块与指数的相对表现、上涨家数及关键位承接。量价推断需用事件原文另行核对。','二波跟踪',...a.waves.map(x=>x.name+'　'+x.status),'共同交易日 '+a.verify.dayCount+'，有效原判 '+a.verify.valid].filter(Boolean).join('\n')||'该日仅存跟踪与验证档案')+'</pre>')
  const windows=[1,3,5,10,20]
  const stats=windows.map(n=>{const r=v.rows.map(x=>x.windows.find(y=>y.n===n)).filter(x=>x?.state==='已核'&&Number.isFinite(x.r));return [n+'日',r.length,r.filter(x=>x.r>0).length,pct(r.length?r.reduce((s,x)=>s+x.r,0)/r.length:null)]})
  const views=[
  ()=>cards([['大盘环境',esc(a.regime),a.action],['上涨 / 下跌',b?b.up+' / '+b.dn:'—','样本 '+(b?.n??'—')],['个股中位数',pct(b?.median),'收盘涨跌幅']])+section('主要指数',prices(a.indices||[]))+section('关注方向',prices(top))+report(),
- ()=>cards([['沪深成交（亿元）',esc(a.amount),'当日合计'],['融资余额（亿元）',esc(a.margin?.[0]?.a?.toFixed(2)),a.margin?.[0]?.d],['涨停 / 跌停',a.limit?esc(a.limit.up)+' / '+esc(a.limit.down):'—','可用样本']])+section('指数基金表现',table('代码|涨跌',(a.etf||[]).map(x=>[esc(x.code),pct(x.r)])))+section('成交额靠前的板块 · 成交活跃度与量价线索',table('方向|近五日平均成交估算（百万元）|当日|量比|结构',boards.sort((x,y)=>y.turn-x.turn).slice(0,40).map(x=>[esc(x.n),esc(x.turn),pct(x.r?.[0]),esc(x.v),esc(x.phase)])))+section('逆势与局部进攻',prices(picks.sort((x,y)=>y.r[0]-x.r[0]))),
+ ()=>cards([['沪深成交（亿元）',esc(a.amount),'当日合计'],['融资余额（亿元）',esc(a.margin?.[0]?.a?.toFixed(2)),a.margin?.[0]?.d],['涨停 / 跌停',a.limit?esc(a.limit.up)+' / '+esc(a.limit.down):'—','可用样本']])+section('指数基金表现',table('代码|涨跌',(a.etf||[]).map(x=>[esc(x.code),pct(x.r)])))+section('平台资金估算 · 亿元',table('板块|估算值|当日涨跌',boards.filter(x=>Number.isFinite(x.f)).sort((x,y)=>y.f-x.f).slice(0,30).map(x=>[esc(x.n),esc(x.f),pct(x.r?.[0])])))+section('成交额靠前的板块 · 成交活跃度与量价线索',table('方向|近五日平均成交估算（百万元）|当日|量比|结构',boards.sort((x,y)=>y.turn-x.turn).slice(0,40).map(x=>[esc(x.n),esc(x.turn),pct(x.r?.[0]),esc(x.v),esc(x.phase)])))+section('逆势与局部进攻',prices(picks.sort((x,y)=>y.r[0]-x.r[0]))),
  ()=>leaders()+section('板块扫描 · '+boards.length+' 个方向',prices(boards.sort((x,y)=>y.r[0]-x.r[0]))),
  ()=>section('当日候选',prices(picks))+section('历史入选与失效',follow()),
  ()=>section('涨停回调二波预埋',waves()||'本期缺少二波记录')+section('核对条件','缩量缓调、关键低点守住、首次收阳后再看板块扩散。三四日窗口为待验证假设。'),
  report,
  ()=>cards([['共同交易日',esc(v.dayCount)+' / 20','WW20'],['月度累计',esc(v.monthCount),'WW-M1'],['有效方向原判',esc(v.valid),'缺失不补记']])+section('月度原判',table('日期|原判|实际|涨跌|核验',v.decisions.map(x=>[esc(x.day),esc(x.direction),esc(x.actual),pct(x.pct),esc(x.reason||x.hit)])))+section('逐项验证 · 收益 / 超额',table('名称|入选日|1日|3日|5日|10日|20日|理由',v.rows.filter(filter).map(x=>[esc(x.n),esc(x.date),...windows.map(n=>{const w=x.windows.find(y=>y.n===n);return w?.state==='已核'?pct(w.r)+' / '+pct(w.ex):esc(w?.state)}),esc(x.reason)]))),
  ()=>section('量价条件对照 · 原始研究样本',table('条件|5日|10日|20日|60日',(a.tests||[]).map(row=>row.map(esc))))+section('各期已核样本 · 同一标的可能跨期出现',table('期限|已核|正收益|平均收益',stats))+section('二波观察与失效',waves())+section('板块强弱比较',prices(boards.filter(x=>x.r?.[0]>0&&x.v>=1.15))),
- ()=>section('逐日回放','选择上方交易日查看当时记录。'+days.map(d=>'<button data-day="'+d+'">'+d+'</button>').join(' '))+section('当日跟踪状态',follow())+report()]
+  ()=>section('指数分钟回放 · '+a.day,table('时间|上证指数|当时最高|回吐比例',(a.points||[]).map(x=>[esc(x.time),esc(x.price),esc(x.peak),pct(x.retrace)])))+section('逐日回放','选择上方交易日查看当时记录。'+days.map(d=>'<button data-day="'+d+'">'+d+'</button>').join(' '))+section('当日跟踪状态',follow())+report()]
  $('view').innerHTML=views[tab]()
 }
 async function load(d){
