@@ -36,7 +36,7 @@ function render(){
  ()=>section('涨停回调二波预埋',waves()||'本期缺少二波记录')+section('核对条件','缩量缓调、关键低点守住、首次收阳后再看板块扩散。三四日窗口为待验证假设。'),
  report,
  ()=>cards([['共同交易日',esc(v.dayCount)+' / 20','WW20'],['月度累计',esc(v.monthCount),'WW-M1'],['有效方向原判',esc(v.valid),'缺失不补记']])+section('月度原判',table('日期|原判|实际|涨跌|核验',v.decisions.map(x=>[esc(x.day),esc(x.direction),esc(x.actual),pct(x.pct),esc(x.reason||x.hit)])))+section('逐项验证 · 收益 / 超额',table('名称|入选日|1日|3日|5日|10日|20日|理由',v.rows.filter(filter).map(x=>[esc(x.n),esc(x.date),...windows.map(n=>{const w=x.windows.find(y=>y.n===n);return w?.state==='已核'?pct(w.r)+' / '+pct(w.ex):esc(w?.state)}),esc(x.reason)]))),
- ()=>section('量价条件对照 · 原始研究样本',table('条件|窗口一|窗口二|窗口三|窗口四',(a.tests||[]).map(row=>row.map(esc))))+section('各期已核样本 · 同一标的可能跨期出现',table('期限|已核|正收益|平均收益',stats))+section('二波观察与失效',waves())+section('板块强弱比较',prices(boards.filter(x=>x.r?.[0]>0&&x.v>=1.15))),
+ ()=>section('量价条件对照 · 原始研究样本',table('条件|5日|10日|20日|60日',(a.tests||[]).map(row=>row.map(esc))))+section('各期已核样本 · 同一标的可能跨期出现',table('期限|已核|正收益|平均收益',stats))+section('二波观察与失效',waves())+section('板块强弱比较',prices(boards.filter(x=>x.r?.[0]>0&&x.v>=1.15))),
  ()=>section('逐日回放','选择上方交易日查看当时记录。'+days.map(d=>'<button data-day="'+d+'">'+d+'</button>').join(' '))+section('当日跟踪状态',follow())+report()]
  $('view').innerHTML=views[tab]()
 }
