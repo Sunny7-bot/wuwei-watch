@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>盘中买点雷达 · 无为心法</title>
+<style>
+:root{color-scheme:light;--ink:#17392f;--muted:#60776f;--line:#dce8e1;--bg:#f2f5f3;--green:#16734e;--amber:#a56808;--red:#b33e32}
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:18px;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui}header{background:#163e35;color:#fff;border-radius:18px;padding:22px}h1{font-size:27px;margin:2px 0}h2{font-size:19px;margin:0 0 12px}p{margin:6px 0}.muted,small{color:var(--muted)}header small{color:#d5e8df}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}.card,section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0}.card b{display:block;font-size:22px}.pill{display:inline-block;border-radius:99px;padding:3px 9px;background:#edf4ef;font-size:12px}.warn{background:#fff5df;color:#81520b}.danger{background:#fcecea;color:#9e342a}.ok{background:#e7f4ed;color:#176a49}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#eff5f1}button,a{border:1px solid #bfd1c7;border-radius:9px;padding:9px 12px;color:var(--ink);background:white;text-decoration:none;display:inline-block}nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.status{font-weight:650}code{overflow-wrap:anywhere}@media(max-width:600px){body{padding:10px}header{padding:16px}td,th{padding:7px;font-size:13px}}
+</style></head><body>
+<header><small>LEON × 无为心法 · V1.2 候选执行模块</small><h1>盘中买点雷达</h1><p>关注池 → 回调结构 → 分时承接 → 进攻确认 → 失效撤销</p><p class="pill warn">策略配置已发布；实时行情与 WhatsApp 推送尚未接通</p></header>
+<nav><a href="./index.html">收盘研究主页</a><a href="./intraday.html">盘中买点雷达</a><a href="https://github.com/Sunny7-bot/wuwei-xinfa/tree/upgrade/leon-wuwei-v1-1-six-logic/leon-wuwei-a-share/V1.1">V1.1逻辑版本</a></nav>
+<div class="grid">
+<div class="card"><small>普通关注池</small><b>沿用原频次</b><span class="muted">不改变既有监测设置</span></div>
+<div class="card"><small>重点回调池</small><b>5 分钟</b><span class="muted">竞价检查后；14:30起每3分钟</span></div>
+<div class="card"><small>进攻迹象触发</small><b>1 分钟</b><span class="muted">任何时段触发后提升单股频率</span></div>
+<div class="card"><small>推送分级</small><b>预警 / 复核 / 失效</b><span class="muted">去重、升级、撤销闭环</span></div>
+</div>
+<section><h2>运行状态</h2><p class="status" id="runtime">正在读取公开运行状态…</p><p class="muted" id="updated">数据源状态检查中</p><p>本页面目前展示已发布的策略配置。没有实时行情接口返回前，不会虚构个股信号，也不会显示“可以买入”。</p></section>
+<section><h2>监测调度规则</h2><table><thead><tr><th>池类型 / 时段</th><th>频率</th><th>行为</th></tr></thead><tbody>
+<tr><td>普通关注池</td><td>原频次（不变）</td><td>保留原有 Muse 调度，不在本次改动中重设。</td></tr>
+<tr><td>重点回调池</td><td>集合竞价检查</td><td>检查竞价强弱、相对昨收、竞价量及题材环境。</td></tr>
+<tr><td>重点回调池 09:30–14:29</td><td>每 5 分钟</td><td>跟踪低点、均价线、回调量能、昨收和题材广度。</td></tr>
+<tr><td>重点回调池 14:30–14:56</td><td>每 3 分钟</td><td>提高尾盘关注，但不因临近收盘放量而自动判定买点。</td></tr>
+<tr><td>任意时段出现进攻迹象</td><td>该股每 1 分钟</td><td>仅对触发个股提升频率；信号失效或收盘后退出加密监测。</td></tr>
+<tr><td>14:57 以后</td><td>不做连续竞价信号判断</td><td>进入收盘集合竞价，单独记录，不沿用盘中触发器。</td></tr>
+</tbody></table></section>
+<section><h2>信号状态定义</h2><table><thead><tr><th>等级</th><th>条件摘要</th><th>提醒动作</th></tr></thead><tbody>
+<tr><td><span class="pill warn">L1 提前预警</span></td><td>回调池个股出现低点抬高、抛压减轻、接近均价线/昨收等组合迹象。</td><td>WhatsApp 提醒“打开分时观察”，不称为买点。</td></tr>
+<tr><td><span class="pill danger">L2 买点复核</span></td><td>承接持续、重新站上均价线/昨收、二次进攻有成交额配合，且剩余空间与风险比可接受。</td><td>提醒人工复核盘口、题材联动和介入窗口；不是自动下单指令。</td></tr>
+<tr><td><span class="pill">L3 失效/过期</span></td><td>关键支撑失守、题材明显退潮、信号超时，或价格已远离触发区。</td><td>发送撤销提醒，阻止迟到追高。</td></tr>
+</tbody></table></section>
+<section><h2>回调模型</h2><div class="grid">
+<div class="card"><b>A · 缩量浅回调</b><p>启动催化仍有效；回调缩量且结构完整；盘中承接修复。优先级较高，等待二次进攻确认。</p></div>
+<div class="card"><b>B · 放量分歧修复</b><p>启动后出现放量分歧，随后抛压收敛；必须额外核验套牢盘、板块联动和隔夜风险。</p></div>
+<div class="card"><b>C · 假跌破收复</b><p>短暂跌破观察位后快速收复，回踩不再走弱；作为附加证据，不覆盖原有结构失效条件。</p></div>
+</div></section>
+<section><h2>当前关注池信号</h2><p class="muted">暂无已接入的实时关注池快照。此处必须由可信行情采集服务提供代码、时间戳、盘口/分钟线与池内分类后才展示。</p><div id="feed" class="muted">实时数据源未连接；不生成模拟股票或模拟买点。</div></section>
+<section><h2>WhatsApp 消息字段</h2><p>股票名称/代码 · A/B/C 回调类型 · 触发时间 · 最新价格 · 触发条件逐项勾选 · 题材联动 · 关键支撑/压力 · 信号有效期 · 失效条件 · 数据源与延迟。</p><p class="muted">发送通道需连接获授权的 WhatsApp Business/API 或既有 Muse 推送集成。当前未执行真实外发。</p></section>
+<footer class="muted"><small>V1.2 候选模块 · 不构成个性化买卖指令 · 普通A股T+1与隔夜风险必须纳入人工判断。</small></footer>
+<script>
+(async()=>{try{const r=await fetch('./status.json',{cache:'no-store'});if(!r.ok)throw Error('status unavailable');const s=await r.json();document.getElementById('runtime').textContent=s.ok?'收盘采集状态：最近一次任务报告成功':'收盘采集状态：最近一次任务未成功';document.getElementById('updated').textContent='状态时间：'+(s.time||'未知')+'。该状态不是盘中行情或WhatsApp服务状态。'}catch(e){document.getElementById('runtime').textContent='无法读取运行状态；请勿将页面配置视为实时运行。';document.getElementById('updated').textContent='状态接口未返回。'}})();
+</script></body></html>
