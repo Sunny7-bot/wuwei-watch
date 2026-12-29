@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{background:#f4f5f0;color:#193a34;font:16px/1.72 system-ui;margin:0 auto;padding:20px;max-width:1120px}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{padding:10px 0 20px;font-weight:700;font-size:20px}select,a,button{font:inherit;color:#156556}select,button{border:1px solid #becfc6;background:white;padding:7px;border-radius:8px;font-size:15px}nav{justify-content:flex-start;font-size:15px}a{text-underline-offset:4px}article,section,details{background:#fff;padding:22px;border:1px solid #dfe5de;border-radius:14px;margin:12px 0}h1,h2,h3,p{margin:4px 0 12px}h1{font-size:clamp(23px,3vw,34px);line-height:1.45}h2{font-size:22px;margin-top:25px}h3{font-size:20px}small{color:#536c62;font-size:14px}.hero{background:#103f37;color:white;padding:26px}.hero a,.hero small{color:#c8e9c9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.grid article{margin:0}summary{cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.line{border-top:1px solid #e0e9e3;padding:10px 0}.risk{color:#9c431e}.tag{font-size:14px;color:#24684f;background:#edf5ec;padding:4px 9px;border-radius:6px;display:inline-block}#state{font-size:14px;color:#536c62}strong{font-size:17px}.scroll{overflow:auto}td,th{text-align:left;padding:8px;white-space:nowrap;border-bottom:1px solid #ddd}table{width:100%;border-collapse:collapse}@media(max-width:590px){body{padding:12px}section,article,details,.hero{padding:16px}nav{gap:10px}header{font-size:18px}.grid{grid-template-columns:1fr}}
 </style>
 <header>无为盘感　/　收盘复盘<select id="days" aria-label="历史复盘日期"></select></header>
-<nav><a href="#report">复盘报告</a><a href="#focus">关注方向</a><a href="#watch">个股观察池</a><a href="#news">消息与反证</a><a href="#verify">验证结果</a><a href="intraday.html">盘中雷达</a></nav>
+<nav><a href="#report" onclick="document.getElementById('full').open=true">复盘报告</a><a href="#focus">关注方向</a><a href="#watch">个股观察池</a><a href="#news">消息与反证</a><a href="#verify">验证结果</a><a href="intraday.html">盘中雷达</a></nav>
 <div id="state">核对收盘日期…</div><main id="view"></main>
 <script>
 const el=id=>document.getElementById(id)
@@ -17,17 +17,22 @@ function render(a){
  const p=a.plan||{}, v=a.verify, focus=p.focus||[], waves=a.waves||[]
  const rows=v.rows.filter(x=>x.group==='期内观察'&&x.windows[0]?.state==='已核')
  const warnings=(p.news||[]).filter(x=>/较小|风险|起步阶段/.test(x.title))
- const stocks=focus.flatMap(x=>x.stocks)
+
  function risk(name){return warnings.filter(e=>e.title.includes(name)).map(e=>'<p class="risk">盘后核对 · '+link(e)+'</p>').join('')}
  const watch=waves.map(x=>'<article><small>'+safe(x.sector)+' · '+safe(x.id)+'</small><h3>'+safe(x.name)+'　'+safe(x.price)+'</h3><strong>'+safe(x.status)+'</strong><p>成交量为启动日的 '+pct(x.volPct)+'，回调 '+safe(x.age)+' 日。启动日低点 '+safe(x.low)+' 元。</p><small>'+safe(x.kind)+' · '+safe(x.start)+' · 启动高点 '+safe(x.high)+'</small>'+risk(x.name)+'</article>').join('')
  const cards=focus.map(x=>'<article><span class="tag">'+(x.event?'消息与量价同现 · 因果待核':'局部量价跟踪 · 催化待核')+'</span><h3>'+safe(x.name)+'</h3><p>'+safe(x.why)+'</p>'+(x.event?'<p>'+safe(x.event.time.slice(11,16))+' '+link(x.event)+'</p>':'')+x.stocks.map(y=>'<div class="line"><strong>'+safe(y.name)+'</strong>　'+pct(y.gain)+'　量比 '+safe(y.volume)+'<br><small>'+safe(y.id)+' · '+(y.volume>1?'成交放大，明天核对是否仍强于板块':'量能未放大，观察能否换手承接')+'</small>'+risk(y.name)+'</div>').join('')+'</article>').join('')
  const news=(p.news||[]).map(e=>'<div class="line"><small>'+safe(e.time)+' · '+(e.time>a.day+' 15:00:00'?'盘后新增，下一交易日验证':'收盘前已公开')+'</small><br>'+link(e)+'</div>').join('')
  const dates=a.day
  const text=(a.text||'此日只留存了跟踪明细。').replace(/^#+ /gm,'')
+ const brief=[
+   ...focus.map(x=>x.name+'　'+x.stocks.map(y=>y.name).join('、')+'。'+(x.event?'核对消息能否带来持续进攻。':'尚缺直接催化，先看资金是否留存。')),
+   ...waves.filter(x=>x.age>0||x.exit).map(x=>x.name+'　'+x.status+'，成交量为首日 '+pct(x.volPct)+'。'),
+   ...warnings.map(e=>'盘后反证　'+e.title)
+ ].join('\n')||text.slice(0,230)
  const why=p.reason||a.action||'请查看历史原文'
  const title=p.action||a.regime||'历史复盘'
  el('view').innerHTML='<section class="hero"><small>'+safe(dates)+'　·　'+safe(a.regime||'历史记录')+'</small><h1>'+safe(title)+'</h1><p>'+safe(why)+'</p><a href="#focus">'+safe(focus.map(x=>x.name).join('、')||'本日新增方向证据不足')+'</a>　<a href="#watch">跟踪 '+waves.length+' 只二波观察股</a></section>'+
- '<section id="report"><h3>'+dates+'　收盘复盘报告</h3><pre>'+safe(text.split('\n').filter(Boolean).slice(1,3).join('\n')||text)+'</pre><details open><summary>完整报告与次日验证条件</summary><pre>'+safe(text.split('\n').filter(Boolean).slice(3).join('\n'))+'</pre></details></section>'+
+ '<section id="report"><h3>'+dates+'　收盘复盘报告</h3><pre>'+safe(brief)+'</pre><details id="full"><summary>展开完整复盘原文与验证条件</summary><pre>'+safe(text)+'</pre></details></section>'+
  '<h2 id="focus">明天关注什么</h2><p>先看前排能否带动同方向个股，再核对板块能否跑赢沪指。明天没有板块异动和资金进攻，撤下原催化。股票按量价和快讯关联筛查，业务受益程度另核。</p><div class="grid">'+(cards||'暂无同时满足条件的新方向，继续复核已有观察股。')+'</div><p>'+safe((p.prior||[]).join('。'))+'</p>'+
  '<h2 id="watch">个股观察池 · 涨停回调二波</h2><p>首波延续时等回调。缩量缓调三四日后首次收阳，复核板块是否跟进。放量破位时移出。</p><div class="grid">'+(watch||'本期缺少跟踪数据')+'</div>'+
  '<h2 id="news">消息与反证</h2><section><small>'+safe(p.coverage||'该日未归档快讯')+'</small>'+(news||'<p>暂无已核对的相关消息</p>')+'</section>'+
