@@ -1,0 +1,48 @@
+{
+  "version": "V1.2-candidate",
+  "timezone": "Asia/Shanghai",
+  "effective_session": "next_trading_session_after_deployment",
+  "ordinary_watchlist": {
+    "schedule": "unchanged",
+    "inherit_existing_muse_cadence": true
+  },
+  "priority_pullback_watchlist": {
+    "auction_check": true,
+    "continuous_session_before_1430_minutes": 5,
+    "after_1430_minutes": 3,
+    "after_1457": "no_continuous_auction_signal_evaluation"
+  },
+  "attack_signal_override": {
+    "minutes": 1,
+    "scope": "triggered_stock_only",
+    "starts": "when_any_attack_evidence_appears",
+    "ends": "signal_invalidated_or_market_close"
+  },
+  "signal_types": [
+    "L1_early_attention",
+    "L2_entry_review",
+    "L3_invalidated_or_expired"
+  ],
+  "pullback_models": [
+    "A_volume_contraction_shallow_pullback",
+    "B_high_volume_divergence_repair",
+    "C_false_breakdown_reclaim"
+  ],
+  "risk_controls": {
+    "no_automatic_orders": true,
+    "no_buy_label_without_live_data": true,
+    "require_timestamp_and_source": true,
+    "suppress_duplicate_alerts": true,
+    "cancel_stale_entry_window": true,
+    "respect_T_plus_1": true,
+    "include_theme_confirmation": true,
+    "include_price_distance_and_upside_room": true
+  },
+  "deployment_state": {
+    "strategy_config_published": true,
+    "live_market_feed_connected": false,
+    "whatsapp_delivery_connected": false,
+    "muse_runtime_config_applied": false,
+    "note": "Configuration specification only until Muse and live market-data runtime are connected and verified."
+  }
+}
