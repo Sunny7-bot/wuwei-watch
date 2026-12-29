@@ -31,13 +31,14 @@ function render(a){
    const volume=x.auto?'<p>启动量为前五日均量的 <b>'+safe(x.ratio)+' 倍</b> · 成交 '+safe(x.amount)+' 亿元<br>涨停日 '+safe(x.start)+' · '+safe(x.first)+' 首封</p>':''
    const condition=x.alert?'重点复核 · 缩量缓调后首次收阳':x.status
    const extra=x.draw!=null?'回撤 '+pct(x.draw)+' · 日均 '+pct(x.slope)+' · '+(x.red?'收阳':'未收阳'):''
-   return '<article><small>'+safe(x.sector)+' · '+safe(x.id)+'</small><h3>'+safe(x.name)+'　'+safe(x.price)+'</h3><strong>'+safe(condition)+'</strong>'+volume+'<p>相对启动日量 '+pct(x.volPct)+' · 回调 '+safe(x.age)+' 日<br>启动低点 '+safe(x.low)+' 元 · 高点 '+safe(x.high)+' 元<br>'+extra+'</p>'+evidence+risk(x.name)+'</article>'
+   return '<article><small>'+safe(x.sector)+' · '+safe(x.id)+'</small><h3>'+safe(x.name)+'　'+safe(x.price)+'</h3><strong>'+safe(condition)+'</strong>'+volume+(x.event?.risk?'<p class="risk">'+link({title:x.event.risk,url:x.event.riskUrl})+'</p>':'')+'<p>相对启动日量 '+pct(x.volPct)+' · 回调 '+safe(x.age)+' 日<br>启动低点 '+safe(x.low)+' 元 · 高点 '+safe(x.high)+' 元<br>'+extra+'</p>'+evidence+risk(x.name)+'</article>'
  }
  function group(label,list,open){
    if(!list.length)return ''
    return '<details '+(open?'open':'')+'><summary>'+label+'　'+list.length+' 只</summary><div class="grid">'+list.map(waveCard).join('')+'</div></details>'
  }
  const watch=group('今日新入 · 公司直接证据',direct,true)+group('持续跟踪 · 前期入池',active.filter(x=>!added.includes(x)),true)+group('今日新入 · 行业事件关联待验证',industry,false)+group('普通观察 · 量能不足或风险警示',waves.filter(x=>x.normal),false)+group('今日淘汰 · 结构失效',scan?.exits||[],false)
+ const outcomes=(scan?.signals||[]).map(x=>'<p>'+safe(x.name)+' · '+safe(x.signal)+'<br>'+x.windows.map(w=>w.n+'日 '+(w.state==='已核'?pct(w.r)+' / '+pct(w.ex)+' / '+pct(w.dd):safe(w.state))).join('<br>')+'</p>').join('')
  const audit=scan?'<details><summary>查看 '+scan.sealed+' 只涨停股的逐股筛查依据</summary><p>沪深北股票池 '+scan.total+' 只，有效收盘及限价 '+scan.coverage+' 只。东方财富 '+scan.east+' 只，同花顺 '+scan.ths+' 只。快讯覆盖'+(scan.complete?'至前一交易日收盘':'有缺口')+'。放量研究线为启动日前五日均量的 1.5 倍。重点提醒需回调 3 至 4 日、缩量首次收阳、回撤不超过 8%、日均不超过 2%，均为待验证参数。</p>'+scan.audit.map(x=>'<div class="line">'+safe(x.name)+'　'+safe(x.ratio)+' 倍　'+safe(x.reason)+'<br><small>'+safe(x.tag||'暂无行业标签')+'</small></div>').join('')+'</details>':''
  const notice=scan?'<section><h3>二波重点提醒　'+safe(names(alerts))+'</h3><p>今日放量新增 '+added.length+' 只，直接证据 '+direct.length+' 只，行业关联 '+industry.length+' 只。今日淘汰 '+scan.exits.length+' 只。</p><a href="#watch">查看观察池与全部筛查记录</a></section>':''
  const cards=focus.map(x=>'<article><span class="tag">'+(x.event?'消息与量价同现 · 因果待核':'局部量价跟踪 · 催化待核')+'</span><h3>'+safe(x.name)+'</h3><p>'+safe(x.why)+'</p>'+(x.event?'<p>'+safe(x.event.time.slice(11,16))+' '+link(x.event)+'</p>':'')+x.stocks.map(y=>'<div class="line"><strong>'+safe(y.name)+'</strong>　'+pct(y.gain)+'　量比 '+safe(y.volume)+'<br><small>'+safe(y.id)+' · '+(y.volume>1?'成交放大，明天核对是否仍强于板块':'量能未放大，观察能否换手承接')+'</small>'+risk(y.name)+'</div>').join('')+'</article>').join('')
@@ -55,7 +56,7 @@ function render(a){
  el('view').innerHTML='<section class="hero"><small>'+safe(dates)+'　·　'+safe(a.regime||'历史记录')+'</small><h1>'+safe(title)+'</h1><p>'+safe(why)+'</p><a href="#focus">'+safe(focus.map(x=>x.name).join('、')||'本日新增方向证据不足')+'</a>　<a href="#watch">跟踪 '+waves.length+' 只二波观察股</a></section>'+
  notice+'<section id="report"><h3>'+dates+'　收盘复盘报告</h3><pre>'+safe(brief)+'</pre><details id="full"><summary>展开完整复盘原文与验证条件</summary><pre>'+safe(text)+'</pre></details></section>'+
  '<h2 id="focus">明天关注什么</h2><p>先看前排能否带动同方向个股，再核对板块能否跑赢沪指。明天没有板块异动和资金进攻，撤下原催化。股票按量价和快讯关联筛查，业务受益程度另核。</p><div class="grid">'+(cards||'暂无同时满足条件的新方向，继续复核已有观察股。')+'</div><p>'+safe((p.prior||[]).join('。'))+'</p>'+
- '<h2 id="watch">个股观察池 · 涨停回调二波</h2><p>首波延续时等回调。缩量缓调三四日后首次收阳，复核板块是否跟进。放量破位时移出。</p>'+(watch||'本期缺少跟踪数据')+audit+''+
+ '<h2 id="watch">个股观察池 · 涨停回调二波</h2><p>首波延续时等回调。缩量缓调三四日后首次收阳，复核板块是否跟进。放量破位时移出。</p>'+(watch||'本期缺少跟踪数据')+audit+'<details><summary>预埋信号后 1、3、5 日验证</summary>次日开盘起算，依次展示收益、相对沪深300超额和收盘路径最大回撤。'+(outcomes||'尚无已触发的重点信号。')+'</details>'+
  '<h2 id="news">消息与反证</h2><section><small>'+safe(p.coverage||'该日未归档快讯')+'</small>'+(news||'<p>暂无已核对的相关消息</p>')+'</section>'+
  '<h2 id="verify">上一轮判断兑现了吗</h2><section>共同交易日 '+v.dayCount+' / 20　·　月度有效方向原判 '+v.valid+' 次<p>期内首日已核 '+rows.length+' 项，正收益 '+rows.filter(x=>x.windows[0].r>0).length+' 项，跑赢沪深300的有 '+rows.filter(x=>x.windows[0].ex>0).length+' 项。</p><details><summary>逐项查看原始依据、各期收益及失效记录</summary><div class="scroll"><table><tr><th>标的</th><th>入选日</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>原判</th></tr>'+v.rows.map(x=>'<tr><td>'+safe(x.n)+'</td><td>'+safe(x.date)+'</td>'+x.windows.map(w=>'<td>'+(w.state==='已核'?pct(w.r):safe(w.state))+'</td>').join('')+'<td>'+safe(x.reason)+'</td></tr>').join('')+'</table></div>'+a.follow.filter(x=>x.fail).map(x=>safe(x.n)+' · '+safe(x.fail)+' '+safe(x.state)).join('<br>')+'</details></section>'
 }
