@@ -1,61 +1,50 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>无为盘感 · 收盘研究</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>无为盘感 · 收盘复盘</title>
 <style>
-*{box-sizing:border-box}body{background:#f2f5f3;color:#17392f;font:16px/1.7 system-ui;margin:auto;max-width:1250px;padding:18px}header{background:#163e35;color:white;padding:24px;border-radius:18px}h1,h2,p{margin:5px 0 12px}h1{font-size:26px}h2{font-size:20px}nav,.grid{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}.grid>*{flex:1 1 180px}button,select,input{border:1px solid #b7cbc2;border-radius:9px;background:white;color:#17392f;padding:10px;font:inherit;max-width:100%}button{cursor:pointer}button.active{background:#195847;color:white}article,section{background:white;padding:16px;border-radius:14px;min-width:0;margin-bottom:12px}small{color:#4f6c63}strong{display:block;font-size:21px}aside{color:#ffe4a7;font-size:14px}.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:15px}td,th{padding:9px;text-align:left;border-bottom:1px solid #e6eee9}th{background:#eaf2ee}td:first-child{position:sticky;left:0;background:white}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}.up{color:#ba4231}.down{color:#007959}summary{cursor:pointer}#q{width:100%;margin-bottom:12px}@media(max-width:600px){body{padding:10px}header{padding:16px}.grid>*{flex-basis:135px}button{font-size:14px;padding:9px}nav{gap:6px}section{padding:12px}}
+*{box-sizing:border-box}body{background:#f4f5f0;color:#193a34;font:16px/1.72 system-ui;margin:0 auto;padding:20px;max-width:1120px}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{padding:10px 0 20px;font-weight:700;font-size:20px}select,a,button{font:inherit;color:#156556}select,button{border:1px solid #becfc6;background:white;padding:7px;border-radius:8px;font-size:15px}nav{justify-content:flex-start;font-size:15px}a{text-underline-offset:4px}article,section,details{background:#fff;padding:22px;border:1px solid #dfe5de;border-radius:14px;margin:12px 0}h1,h2,h3,p{margin:4px 0 12px}h1{font-size:clamp(23px,3vw,34px);line-height:1.45}h2{font-size:22px;margin-top:25px}h3{font-size:20px}small{color:#536c62;font-size:14px}.hero{background:#103f37;color:white;padding:26px}.hero a,.hero small{color:#c8e9c9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.grid article{margin:0}summary{cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.line{border-top:1px solid #e0e9e3;padding:10px 0}.risk{color:#9c431e}.tag{font-size:14px;color:#24684f;background:#edf5ec;padding:4px 9px;border-radius:6px;display:inline-block}#state{font-size:14px;color:#536c62}strong{font-size:17px}.scroll{overflow:auto}td,th{text-align:left;padding:8px;white-space:nowrap;border-bottom:1px solid #ddd}table{width:100%;border-collapse:collapse}@media(max-width:590px){body{padding:12px}section,article,details,.hero{padding:16px}nav{gap:10px}header{font-size:18px}.grid{grid-template-columns:1fr}}
 </style>
-<header>LEON　/　A 股收盘研究<h1>无为盘感看盘台</h1><div id="date">正在核对报告…</div><aside id="state"></aside></header>
-<p><a href="./intraday.html">盘中雷达</a></p><nav id="tabs"></nav><select id="days" aria-label="复盘交易日"></select> <button id="reset">最新交易日</button><p></p><input id="q" placeholder="搜索板块、股票名称或代码" aria-label="搜索"><main id="view"></main>
+<header>无为盘感　/　收盘复盘<select id="days" aria-label="历史复盘日期"></select></header>
+<nav><a href="#report">复盘报告</a><a href="#focus">关注方向</a><a href="#watch">个股观察池</a><a href="#news">消息与反证</a><a href="#verify">验证结果</a><a href="intraday.html">盘中雷达</a></nav>
+<div id="state">核对收盘日期…</div><main id="view"></main>
 <script>
-const $=id=>document.getElementById(id),esc=x=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const tabs=['市场总览','资金流向','关注板块','个股诊断','二波跟踪','收盘复盘','验证结果','研究实验室','历史回放']
-let tab=0,a,days=[],request=0
-const get=async url=>{const r=await fetch(url+'.json',{cache:'no-store'});if(!r.ok)throw Error(url);return r.json()}
-const pct=x=>Number.isFinite(x)?'<b class="'+(x>0?'up':'down')+'">'+(x>0?'+':'')+x.toFixed(2)+'%</b>':'—'
-const section=(h,s)=>'<section><h2>'+esc(h)+'</h2>'+s+'</section>'
-function table(head,rows){
- if(!rows.length)return '<p>本期暂无可核对记录</p>'
- return '<div class="scroll"><table><thead><tr>'+head.split('|').map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const el=id=>document.getElementById(id)
+const safe=x=>String(x??'待核').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const pct=x=>Number.isFinite(x)?x.toFixed(2)+'%':'待核'
+const get=async f=>{const r=await fetch(f+'.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(f);return r.json()}
+function link(e){
+ return /^https:\/\/finance\.eastmoney\.com\/a\/\d+\.html$/.test(e.url)?'<a href="'+e.url+'" target="_blank" rel="noopener">'+safe(e.title)+'</a>':safe(e.title)
 }
-const cards=rows=>'<div class="grid">'+rows.map(([k,v,t])=>'<article><small>'+esc(k)+'</small><strong>'+v+'</strong>'+esc(t)+'</article>').join('')+'</div>'
-function render(){
- if(!a)return
- $('tabs').innerHTML=tabs.map((t,i)=>'<button class="'+(i===tab?'active':'')+'" data-i="'+i+'">'+t+'</button>').join('')
- const filter=x=>[x.n,x.id,x.sector,x.name,x.reason].join(' ').includes($('q').value.trim())
- const b=a.breadth,v=a.verify,boards=(a.boards||[]).filter(filter),top=a.top||[],picks=top.flatMap(x=>x.picks.map(y=>({...y,group:x.n}))).filter(filter)
- const prices=list=>table('名称|代码|收盘|日涨跌|5日涨跌|量比|结构|依据',list.map(x=>[esc(x.n),esc(x.id),esc(x.base),pct(x.r?.[0]),pct(x.r?.[2]),esc(x.v),esc(x.phase),esc(x.reason)]))
- const leaders=()=>top.map(x=>section(x.n+'　'+(x.reason||''),prices(x.picks.filter(filter)))).join('')
- const follow=()=>table('标的|入选日|状态|跟踪日数|最新价|涨跌|回撤|相对指数|失效日|初始依据',a.follow.filter(filter).map(x=>[esc(x.n),esc(x.date),esc(x.state),esc(x.nDays),esc(x.c),pct(x.gain),pct(x.dd),pct(x.vs),esc(x.fail),esc(x.reason)]))
- const waves=()=>cards(a.waves.filter(filter).map(x=>[x.sector+' · '+x.id,esc(x.name),(x.status||'待核')+' · 收盘 '+(x.price??'待核')+' · 启动日 '+x.start+' · '+x.kind+' · 启动高点 '+x.high+' · 启动低点 '+(x.low??'待核')+' · 回调 '+(x.age??'—')+' 日 · 成交量为首日 '+(x.volPct??'—')+'%']))
- const report=()=>section('收盘复盘','<pre>'+esc(a.text||['量价规则自动复盘 · '+a.day,a.regime,a.action,'上涨 '+a.breadth?.up+' 家，下跌 '+a.breadth?.dn+' 家，覆盖 '+a.breadth?.n+' / '+a.breadth?.total,'强势板块与候选（仅观察）',...top.map(x=>x.n+'　'+x.reason+'　'+x.picks.map(y=>y.n).join('、')), '核验条件：次日比较板块与指数的相对表现、上涨家数及关键位承接。量价推断需用事件原文另行核对。','二波跟踪',...a.waves.map(x=>x.name+'　'+x.status),'共同交易日 '+a.verify.dayCount+'，有效原判 '+a.verify.valid].filter(Boolean).join('\n')||'该日仅存跟踪与验证档案')+'</pre>')
- const windows=[1,3,5,10,20]
- const stats=windows.map(n=>{const r=v.rows.map(x=>x.windows.find(y=>y.n===n)).filter(x=>x?.state==='已核'&&Number.isFinite(x.r));return [n+'日',r.length,r.filter(x=>x.r>0).length,pct(r.length?r.reduce((s,x)=>s+x.r,0)/r.length:null)]})
- const views=[
- ()=>cards([['大盘环境',esc(a.regime),a.action],['上涨 / 下跌',b?b.up+' / '+b.dn:'—','样本 '+(b?.n??'—')],['个股中位数',pct(b?.median),'收盘涨跌幅']])+section('主要指数',prices(a.indices||[]))+section('关注方向',prices(top))+report(),
- ()=>cards([['沪深成交（亿元）',esc(a.amount),'当日合计'],['融资余额（亿元）',esc(a.margin?.[0]?.a?.toFixed(2)),a.margin?.[0]?.d],['涨停 / 跌停',a.limit?esc(a.limit.up)+' / '+esc(a.limit.down):'—','可用样本']])+section('指数基金表现',table('代码|涨跌',(a.etf||[]).map(x=>[esc(x.code),pct(x.r)])))+section('平台资金估算 · 亿元',table('板块|估算值|当日涨跌',boards.filter(x=>Number.isFinite(x.f)).sort((x,y)=>y.f-x.f).slice(0,30).map(x=>[esc(x.n),esc(x.f),pct(x.r?.[0])])))+section('成交额靠前的板块 · 成交活跃度与量价线索',table('方向|近五日平均成交估算（百万元）|当日|量比|结构',boards.sort((x,y)=>y.turn-x.turn).slice(0,40).map(x=>[esc(x.n),esc(x.turn),pct(x.r?.[0]),esc(x.v),esc(x.phase)])))+section('逆势与局部进攻',prices(picks.sort((x,y)=>y.r[0]-x.r[0]))),
- ()=>leaders()+section('板块扫描 · '+boards.length+' 个方向',prices(boards.sort((x,y)=>y.r[0]-x.r[0]))),
- ()=>section('当日候选',prices(picks))+section('历史入选与失效',follow()),
- ()=>section('涨停回调二波预埋',waves()||'本期缺少二波记录')+section('核对条件','缩量缓调、关键低点守住、首次收阳后再看板块扩散。三四日窗口为待验证假设。'),
- report,
- ()=>cards([['共同交易日',esc(v.dayCount)+' / 20','WW20'],['月度累计',esc(v.monthCount),'WW-M1'],['有效方向原判',esc(v.valid),'缺失不补记']])+section('月度原判',table('日期|原判|实际|涨跌|核验',v.decisions.map(x=>[esc(x.day),esc(x.direction),esc(x.actual),pct(x.pct),esc(x.reason||x.hit)])))+section('逐项验证 · 收益 / 超额',table('名称|入选日|1日|3日|5日|10日|20日|理由',v.rows.filter(filter).map(x=>[esc(x.n),esc(x.date),...windows.map(n=>{const w=x.windows.find(y=>y.n===n);return w?.state==='已核'?pct(w.r)+' / '+pct(w.ex):esc(w?.state)}),esc(x.reason)]))),
- ()=>section('量价条件对照 · 原始研究样本',table('条件|5日|10日|20日|60日',(a.tests||[]).map(row=>row.map(esc))))+section('各期已核样本 · 同一标的可能跨期出现',table('期限|已核|正收益|平均收益',stats))+section('二波观察与失效',waves())+section('板块强弱比较',prices(boards.filter(x=>x.r?.[0]>0&&x.v>=1.15))),
-  ()=>section('指数分钟回放 · '+a.day,table('时间|上证指数|当时最高|回吐比例',(a.points||[]).map(x=>[esc(x.time),esc(x.price),esc(x.peak),pct(x.retrace)])))+section('逐日回放','选择上方交易日查看当时记录。'+days.map(d=>'<button data-day="'+d+'">'+d+'</button>').join(' '))+section('当日跟踪状态',follow())+report()]
- $('view').innerHTML=views[tab]()
+function render(a){
+ const p=a.plan||{}, v=a.verify, focus=p.focus||[], waves=a.waves||[]
+ const rows=v.rows.filter(x=>x.group==='期内观察'&&x.windows[0]?.state==='已核')
+ const warnings=(p.news||[]).filter(x=>/较小|风险|起步阶段/.test(x.title))
+ const stocks=focus.flatMap(x=>x.stocks)
+ function risk(name){return warnings.filter(e=>e.title.includes(name)).map(e=>'<p class="risk">盘后核对 · '+link(e)+'</p>').join('')}
+ const watch=waves.map(x=>'<article><small>'+safe(x.sector)+' · '+safe(x.id)+'</small><h3>'+safe(x.name)+'　'+safe(x.price)+'</h3><strong>'+safe(x.status)+'</strong><p>成交量为启动日的 '+pct(x.volPct)+'，回调 '+safe(x.age)+' 日。启动日低点 '+safe(x.low)+' 元。</p><small>'+safe(x.kind)+' · '+safe(x.start)+' · 启动高点 '+safe(x.high)+'</small>'+risk(x.name)+'</article>').join('')
+ const cards=focus.map(x=>'<article><span class="tag">'+(x.event?'消息与量价同现 · 因果待核':'局部量价跟踪 · 催化待核')+'</span><h3>'+safe(x.name)+'</h3><p>'+safe(x.why)+'</p>'+(x.event?'<p>'+safe(x.event.time.slice(11,16))+' '+link(x.event)+'</p>':'')+x.stocks.map(y=>'<div class="line"><strong>'+safe(y.name)+'</strong>　'+pct(y.gain)+'　量比 '+safe(y.volume)+'<br><small>'+safe(y.id)+' · '+(y.volume>1?'成交放大，明天核对是否仍强于板块':'量能未放大，观察能否换手承接')+'</small>'+risk(y.name)+'</div>').join('')+'</article>').join('')
+ const news=(p.news||[]).map(e=>'<div class="line"><small>'+safe(e.time)+' · '+(e.time>a.day+' 15:00:00'?'盘后新增，下一交易日验证':'收盘前已公开')+'</small><br>'+link(e)+'</div>').join('')
+ const dates=a.day
+ const text=(a.text||'此日只留存了跟踪明细。').replace(/^#+ /gm,'')
+ const why=p.reason||a.action||'请查看历史原文'
+ const title=p.action||a.regime||'历史复盘'
+ el('view').innerHTML='<section class="hero"><small>'+safe(dates)+'　·　'+safe(a.regime||'历史记录')+'</small><h1>'+safe(title)+'</h1><p>'+safe(why)+'</p><a href="#focus">'+safe(focus.map(x=>x.name).join('、')||'本日新增方向证据不足')+'</a>　<a href="#watch">跟踪 '+waves.length+' 只二波观察股</a></section>'+
+ '<section id="report"><h3>'+dates+'　收盘复盘报告</h3><pre>'+safe(text.split('\n').filter(Boolean).slice(1,3).join('\n')||text)+'</pre><details open><summary>完整报告与次日验证条件</summary><pre>'+safe(text.split('\n').filter(Boolean).slice(3).join('\n'))+'</pre></details></section>'+
+ '<h2 id="focus">明天关注什么</h2><p>先看前排能否带动同方向个股，再核对板块能否跑赢沪指。明天没有板块异动和资金进攻，撤下原催化。股票按量价和快讯关联筛查，业务受益程度另核。</p><div class="grid">'+(cards||'暂无同时满足条件的新方向，继续复核已有观察股。')+'</div><p>'+safe((p.prior||[]).join('。'))+'</p>'+
+ '<h2 id="watch">个股观察池 · 涨停回调二波</h2><p>首波延续时等回调。缩量缓调三四日后首次收阳，复核板块是否跟进。放量破位时移出。</p><div class="grid">'+(watch||'本期缺少跟踪数据')+'</div>'+
+ '<h2 id="news">消息与反证</h2><section><small>'+safe(p.coverage||'该日未归档快讯')+'</small>'+(news||'<p>暂无已核对的相关消息</p>')+'</section>'+
+ '<h2 id="verify">上一轮判断兑现了吗</h2><section>共同交易日 '+v.dayCount+' / 20　·　月度有效方向原判 '+v.valid+' 次<p>期内首日已核 '+rows.length+' 项，正收益 '+rows.filter(x=>x.windows[0].r>0).length+' 项，跑赢沪深300的有 '+rows.filter(x=>x.windows[0].ex>0).length+' 项。</p><details><summary>逐项查看原始依据、各期收益及失效记录</summary><div class="scroll"><table><tr><th>标的</th><th>入选日</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>原判</th></tr>'+v.rows.map(x=>'<tr><td>'+safe(x.n)+'</td><td>'+safe(x.date)+'</td>'+x.windows.map(w=>'<td>'+(w.state==='已核'?pct(w.r):safe(w.state))+'</td>').join('')+'<td>'+safe(x.reason)+'</td></tr>').join('')+'</table></div>'+a.follow.filter(x=>x.fail).map(x=>safe(x.n)+' · '+safe(x.fail)+' '+safe(x.state)).join('<br>')+'</details></section>'
 }
+let tick=0
 async function load(d){
- const id=++request
- try{const r=await get('records/'+d);if(id!==request)return;a=r;$('days').value=d;$('date').textContent='行情日 '+d+'　最新存档 '+days[0]+'　'+(a.stamp||'历史记录');render()}catch(e){$('state').textContent='读取失败，请刷新核对数据'}
+ const id=++tick
+ try{const a=await get('records/'+d);if(id!==tick)return;render(a);el('state').textContent='当前报告 '+a.day+'　·　最新存档 '+el('days').options[0].value}
+ catch{el('state').textContent='报告读取失败，请刷新重试';el('view').textContent=''}
 }
-document.onclick=e=>{const t=e.target.dataset;if(t.i!=null){tab=+t.i;render()}if(t.day)load(t.day)}
-$('q').oninput=()=>{if(![2,3,4,6].includes(tab))tab=3;render()}
-$('days').onchange=e=>load(e.target.value)
-$('reset').onclick=()=>load(days[0])
 async function init(){
  const c=await get('catalog')
- days=c.days
- $('days').innerHTML=days.map(d=>'<option>'+d+'</option>').join('')
- const status=await get('status').catch(()=>null)
- $('state').textContent=status?('北京时间 '+new Date(status.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+(status.ok?' · 云端执行完成':' · 云端采集未完成，保留最近档案')):'首批收盘数据已导入，云端采集待核'
- await load(days[0])
+ el('days').replaceChildren(...c.days.map(d=>new Option(d,d)))
+ await load(c.days[0])
 }
-init().catch(()=>$('state').textContent='请刷新重试')
-setInterval(()=>{if(!document.hidden&&a?.day===days[0])init()},300000)
+el('days').onchange=e=>load(e.target.value)
+init().catch(()=>el('state').textContent='日期读取失败，请刷新')
+setInterval(()=>{if(!document.hidden&&el('days').selectedIndex===0)init()},300000)
 </script></html>
