@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{background:#f4f5f0;color:#193a34;font:16px/1.72 system-ui;margin:0 auto;padding:20px;max-width:1120px}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{padding:10px 0 20px;font-weight:700;font-size:20px}select,a,button{font:inherit;color:#156556}select,button{border:1px solid #becfc6;background:white;padding:7px;border-radius:8px;font-size:15px}nav{justify-content:flex-start;font-size:15px}a{text-underline-offset:4px}article,section,details{background:#fff;padding:22px;border:1px solid #dfe5de;border-radius:14px;margin:12px 0}h1,h2,h3,p{margin:4px 0 12px}h1{font-size:clamp(23px,3vw,34px);line-height:1.45}h2{font-size:22px;margin-top:25px}h3{font-size:20px}small{color:#536c62;font-size:14px}.hero{background:#103f37;color:white;padding:26px}.hero a,.hero small{color:#c8e9c9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.grid article{margin:0}summary{cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.line{border-top:1px solid #e0e9e3;padding:10px 0}.risk{color:#9c431e}.tag{font-size:14px;color:#24684f;background:#edf5ec;padding:4px 9px;border-radius:6px;display:inline-block}#state{font-size:14px;color:#536c62}strong{font-size:17px}.scroll{overflow:auto}td,th{text-align:left;padding:8px;white-space:nowrap;border-bottom:1px solid #ddd}table{width:100%;border-collapse:collapse}@media(max-width:590px){body{padding:12px}section,article,details,.hero{padding:16px}nav{gap:10px}header{font-size:18px}.grid{grid-template-columns:1fr}}
 .pool button{cursor:pointer;border:1px solid #bed3c9;padding:10px 18px;border-radius:9px;background:white;color:#184d42;font:inherit}.pool button[aria-pressed=true]{background:#184d42;color:white}.stock summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer}.stock summary b{min-width:9em}.stock summary small{margin-left:auto}.stock summary:before{content:"＋"}.stock[open] summary:before{content:"－"}.stock{overflow-wrap:anywhere}.stock article{padding:10px}.stock summary strong{color:#93501b}</style>
 <header>无为盘感　/　收盘复盘<select id="days" aria-label="历史复盘日期"></select></header>
-<nav><a href="#report" onclick="document.getElementById('full').open=true">复盘报告</a><a href="#focus">关注方向</a><a href="#watch">个股观察池</a><a href="#news">消息与反证</a><a href="#verify">验证结果</a><a href="intraday.html">盘中雷达</a></nav>
+<nav><a href="#report" onclick="document.getElementById('full').open=true">复盘报告</a><a href="#focus">关注方向</a><a href="#watch">个股观察池</a><a href="#news">消息与反证</a><a href="#study">三项验证</a><a href="#verify">验证结果</a><a href="intraday.html">盘中雷达</a></nav>
 <div id="state">核对收盘日期…</div><main id="view"></main>
 <script>
 const el=id=>document.getElementById(id)
@@ -13,6 +13,18 @@ const get=async f=>{const r=await fetch(f+'.json?ts='+Date.now(),{cache:'no-stor
 function link(e){
  return /^https:\/\/finance\.eastmoney\.com\/a\/\d+\.html$/.test(e.url)?'<a href="'+e.url+'" target="_blank" rel="noopener">'+safe(e.title)+'</a>':safe(e.title)
 }
+function studyView(s){
+ if(!s)return ''
+ const titles=['主营直接相关与弱关联，谁的二波成功率更高？','成交额靠前，缩量后更容易再次放量上涨吗？','首封早但关联弱，与首封较晚且业务直接相关，谁更强？']
+ const labels=[['直接相关','弱关联'],['成交额前1/3','其余同题材股'],['最早封板弱关联','较晚封板直接相关']]
+ const num=(v,u='%')=>v==null?'—':safe(v)+u
+ const periods=s.periods.map((p,j)=>'<h3>'+(j?'月度 · 12月28日至1月27日':'20日 · 已过 '+s.n+' 个共同交易日')+'</h3>'+p.map((h,i)=>
+ '<article><strong>'+titles[i]+'</strong><p>'+safe(h.decision)+' · 可比批次 '+h.pairs+' · 左减右 '+num(h.delta,' 个百分点')+' · 5日收益差 '+num(h.gain,' 个百分点')+'</p><div class="grid">'+h.sides.map((g,k)=>
+ '<div><b>'+labels[i][k]+'　'+(i===1?'再放量率':'成功率')+' '+num(g.rate)+'</b><p>入组 '+g.n+' · 触发 '+g.signals+' · 有效 '+g.valid+' · 等待 '+g.pending+' · 缺失或受限 '+g.miss+'<br>1 / 3 / 5 日均收益 '+g.returns.map(v=>num(v)).join(' / ')+'<br>5日平均最大回撤 '+num(g.dd)+'</p></div>').join('')+'</div></article>').join('')).join('')
+ return '<h2 id="study">二波预埋 · 三项假设验证</h2><section>12月29日起独立观察，共 '+s.rows.length+' 条放量入池记录。两期样本重叠，不能重复计票。'+(s.gaps?'交易日记录有缺口，暂停结论。':'')+'<details><summary>分组与期末判定口径</summary><p>入池时锁定分组，原有六股不补判。主营直接相关含产品响应或主营与公告共同匹配，未证实利润。弱关联需明确弱关联证据。成交额组要求同日同题材至少3只。首封组要求时间齐全。未分组不计入该项。</p><p>入池后8个交易日内，用相同的缩量缓调3至4日首次收阳条件观察，风险股只做模拟。次日开盘至第5日收盘收益为正算成功，未扣费。再放量指5日内至少一天收涨且量较前日增加20%，仅作资金回流代理。未触发不算交易，停牌、一字板等单列。回撤按收盘路径计算。</p><p>同日同题材两边都有有效数据才计算差值，各批等权。每边至少10个有效样本、5批、3个日期，无缺失且已到期，左组领先至少10个百分点、收益差为正且六成批次领先才列为候选。阈值属研究设定，不自动改交易规则。</p></details>'+periods+
+ '<details><summary>逐股核对分组与结果</summary>'+s.rows.map(t=>'<p>'+safe(t.start)+' '+safe(t.name)+' · '+safe(t.theme)+'<br>'+t.sides.map((v,i)=>v==null?'未分组':labels[i][v]).join(' / ')+'<br>'+safe(t.done||t.trigger||'等待形态')+(t.shadow?' · 仅模拟':'')+' · '+safe(t.windows?.[2]?.state||'未到期')+' '+num(t.windows?.[2]?.r)+'</p>').join('')+'</details></section>'
+}
+
 function render(a){
  const p=a.plan||{}, v=a.verify, focus=p.focus||[], waves=a.waves||[]
  const rows=v.rows.filter(x=>x.group==='期内观察'&&x.windows[0]?.state==='已核')
@@ -76,7 +88,7 @@ function render(a){
  '<h2 id="focus">明天关注什么</h2><p>先看前排能否带动同方向个股，再核对板块能否跑赢沪指。明天没有板块异动和资金进攻，撤下原催化。股票按量价和快讯关联筛查，业务受益程度另核。</p><div class="grid">'+(cards||'暂无同时满足条件的新方向，继续复核已有观察股。')+'</div><p>'+safe((p.prior||[]).join('。'))+'</p>'+
  '<h2 id="watch">个股观察池 · 涨停回调二波</h2><p>首波延续时等回调。缩量缓调三四日后首次收阳，复核板块是否跟进。放量破位时移出。</p>'+(watch||'本期缺少跟踪数据')+audit+(comparison?'<details><summary>入池与普通涨停对照</summary>'+comparison+'</details>':'')+'<details><summary>预埋信号后 1、3、5 日验证</summary>次日开盘起算，依次展示收益、相对沪深300超额和收盘路径最大回撤。'+(outcomes||'尚无已触发的重点信号。')+'</details>'+
  '<h2 id="news">消息与反证</h2><section><small>'+safe(p.coverage||'该日未归档快讯')+'</small>'+(news||'<p>暂无已核对的相关消息</p>')+'</section>'+
- '<h2 id="verify">上一轮判断兑现了吗</h2><section>共同交易日 '+v.dayCount+' / 20　·　月度有效方向原判 '+v.valid+' 次<p>期内首日已核 '+rows.length+' 项，正收益 '+rows.filter(x=>x.windows[0].r>0).length+' 项，跑赢沪深300的有 '+rows.filter(x=>x.windows[0].ex>0).length+' 项。</p><details><summary>逐项查看原始依据、各期收益及失效记录</summary><div class="scroll"><table><tr><th>标的</th><th>入选日</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>原判</th></tr>'+v.rows.map(x=>'<tr><td>'+safe(x.n)+'</td><td>'+safe(x.date)+'</td>'+x.windows.map(w=>'<td>'+(w.state==='已核'?pct(w.r):safe(w.state))+'</td>').join('')+'<td>'+safe(x.reason)+'</td></tr>').join('')+'</table></div>'+a.follow.filter(x=>x.fail).map(x=>safe(x.n)+' · '+safe(x.fail)+' '+safe(x.state)).join('<br>')+'</details></section>'
+ studyView(a.study)+'<h2 id="verify">上一轮判断兑现了吗</h2><section>共同交易日 '+v.dayCount+' / 20　·　月度有效方向原判 '+v.valid+' 次<p>期内首日已核 '+rows.length+' 项，正收益 '+rows.filter(x=>x.windows[0].r>0).length+' 项，跑赢沪深300的有 '+rows.filter(x=>x.windows[0].ex>0).length+' 项。</p><details><summary>逐项查看原始依据、各期收益及失效记录</summary><div class="scroll"><table><tr><th>标的</th><th>入选日</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>原判</th></tr>'+v.rows.map(x=>'<tr><td>'+safe(x.n)+'</td><td>'+safe(x.date)+'</td>'+x.windows.map(w=>'<td>'+(w.state==='已核'?pct(w.r):safe(w.state))+'</td>').join('')+'<td>'+safe(x.reason)+'</td></tr>').join('')+'</table></div>'+a.follow.filter(x=>x.fail).map(x=>safe(x.n)+' · '+safe(x.fail)+' '+safe(x.state)).join('<br>')+'</details></section>'
  showPool('date')
 }
 let tick=0
