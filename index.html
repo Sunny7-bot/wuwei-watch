@@ -27,7 +27,7 @@
 const el=id=>document.getElementById(id)
 const safe=x=>String(x??'待核').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const pct=x=>Number.isFinite(x)?x.toFixed(2)+'%':'待核'
-const get=async f=>{const r=await fetch(f+'.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(f);return r.json()}
+const get=async f=>{for(const base of ['./','https://raw.githubusercontent.com/Sunny7-bot/wuwei-watch/main/'])try{const r=await fetch(base+f+'.json?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});if(r.ok)return await r.json()}catch{}throw Error(f)}
 function link(e){
  return /^https:\/\/finance\.eastmoney\.com\/a\/\d+\.html$/.test(e.url)?'<a href="'+e.url+'" target="_blank" rel="noopener">'+safe(e.title)+'</a>':safe(e.title)
 }
@@ -162,14 +162,35 @@ function mountLive(waves,day){
  const latest=day===el('days').options[0].value
  const panel=el('quotes')
  if(!latest||!ids.length){panel.textContent='历史存档 · '+day;refreshLive=()=>{};return}
- panel.innerHTML='<button id="retryQuote" style="float:right">刷新行情</button><h3>今日行情</h3><div id="quoteState" role="status"></div><div class="scroll" id="liveRows"></div><small>腾讯行情 · 北京时间 · 打开页面时每分钟核对，午休保留上午数据。下方收盘档案独立更新。</small>'
+ panel.innerHTML='<button id="retryQuote" style="float:right">刷新行情</button><h3>今日行情</h3><div id="quoteState" role="status"></div><div class="scroll" id="liveRows"></div><small>腾讯行情 · 北京时间 · 云端分时采集，页面每分钟核对，午休保留上午数据。下方收盘档案独立更新。</small>'
  let busy=false
- refreshLive=()=>{
+ refreshLive=async()=>{
  if(busy||generation!==liveGeneration||document.hidden)return
  busy=true
  const status=el('quoteState'),rows=el('liveRows')
  status.textContent='核对行情时间…'
- rows.replaceChildren()
+ let source='浏览器补采'
+ let cloud={}
+ try{
+ const r=await fetch('https://raw.githubusercontent.com/Sunny7-bot/wuwei-watch/quotes/live.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(6500)})
+ const a=await r.json()
+ const nowCN=new Date(Date.now()+28800000),dateCN=nowCN.toISOString().slice(0,10)
+ if(a.day===dateCN&&a.quotes){
+ const age=(nowCN-Date.parse(a.checked+'Z'))/60000
+ const min=nowCN.getUTCHours()*60+nowCN.getUTCMinutes()
+ const current=age>=-1&&(age<8||(min>=690&&min<780&&a.checked.slice(11,16)>='11:30')||(min>=900&&a.checked.slice(11,16)>='15:00'))
+ for(const id of ids){
+ const q=a.quotes[id]
+ if(!q)continue
+ let f=[];f[2]=id.slice(2);f[3]=q.p;f[4]=q.prev;f[6]=q.v;f[30]=q.t
+ cloud[id]=f.join('~')
+ }
+ source='云端 '+a.checked.slice(11)+' · V1 正式 / V1.1 对照 · 采集版本 '+a.revision+(current?'':' · 快照过期')
+ if(!current||Object.keys(cloud).length!==ids.length)source+=' · 尝试浏览器补采'
+ else source+=' · 已同步'
+ }
+ }catch{}
+ if(generation!==liveGeneration)return
  const frame=document.createElement('iframe')
  frame.hidden=true
  frame.setAttribute('sandbox','allow-scripts')
@@ -179,23 +200,26 @@ function mountLive(waves,day){
  const now=new Date(Date.now()+28800000),today=now.toISOString().slice(0,10).replaceAll('-',''),minute=now.getUTCHours()*60+now.getUTCMinutes()
  let valid=0,late=0
  const list=ids.map(id=>{
- const f=String(data?.[id]||'').split('~'),stamp=f[30]||'',price=+f[3],base=+f[4],m=+stamp.slice(8,10)*60 + Number(stamp.slice(10,12))
+ const via=String(data?.[id]||'').split('~'),stored=String(cloud[id]||'').split('~')
+ const useLocal=via[2]===id.slice(2)&&via[30]?.slice(0,8)===today&&via[30]>(stored[30]||'')&&+via[3]>0&&+via[4]>0
+ const f=useLocal?via:stored,stamp=f[30]||'',price=+f[3],base=+f[4],m=+stamp.slice(8,10)*60 + Number(stamp.slice(10,12))
  const name=safe(waves.find(x=>x.id===id).name)
  if(f[2]!==id.slice(2)||!/^\d{14}$/.test(stamp)||stamp.slice(0,8)!==today||!(price>0&&base>0)||m>minute+1)return {html:'<tr><td>'+name+'</td><td colspan="5">当日报价缺失</td></tr>',gain:-Infinity}
  valid++
  const lag=(minute>690&&minute<780?690:Math.min(minute,900))-m>5
  if(lag)late++
  const gain=100*(price/base-1)
- return {gain,html:'<tr><td>'+name+'</td><td>'+price.toFixed(2)+'</td><td style="color:'+(gain>0?'#bf3932':gain<0?'#137658':'inherit')+'">'+pct(gain)+'</td><td>'+(f[6]&&Number.isFinite(+f[6])?Number(f[6]).toLocaleString():'—')+'</td><td>'+stamp.slice(8).match(/../g).join(':')+(lag?' 延迟':'')+'</td></tr>'}
+ return {gain,html:'<tr><td>'+name+'</td><td>'+price.toFixed(2)+'</td><td style="color:'+(gain>0?'#bf3932':gain<0?'#137658':'inherit')+'">'+pct(gain)+'</td><td>'+(f[6]&&Number.isFinite(+f[6])?(Number(f[6])/(useLocal&&/^sh68[89]/.test(id)?100:1)).toLocaleString():'—')+'</td><td>'+stamp.slice(8).match(/../g).join(':')+(lag?' 延迟':'')+'</td></tr>'}
  })
- status.textContent=now.toISOString().slice(0,10)+' · 当日报价 '+valid+'/'+ids.length+(late?' · 延迟 '+late:'')+(valid?'':' · 暂无有效数据，请检查休市或数据源')
+ status.textContent=source+' · '+now.toISOString().slice(0,10)+' · 当日报价 '+valid+'/'+ids.length+(late?' · 延迟 '+late:'')+(valid?'':' · 暂无有效数据，请检查休市或数据源')
  rows.innerHTML='<table><thead><tr><th>股票</th><th>现价</th><th>较昨收</th><th>成交量(手)</th><th>报价时间</th></tr></thead><tbody>'+list.sort((a,b)=>b.gain-a.gain).map(x=>x.html).join('')+'</tbody></table>'
  }
  const receive=e=>{if(e.source===frame.contentWindow&&e.origin==='null'&&e.data?.quotes)finish(e.data.quotes)}
  const timer=setTimeout(()=>finish({}),12000)
  window.addEventListener('message',receive)
  frame.srcdoc='<meta charset="utf-8"><script charset="gbk" src="https://qt.gtimg.cn/q='+ids.join(',')+'&_='+Date.now()+'"><\/script><script>const quotes={};for(const id of '+JSON.stringify(ids)+')quotes[id]=window["v_"+id]||"";parent.postMessage({quotes},"*")<\/script>'
- panel.append(frame)
+ if(source.endsWith('已同步'))finish({})
+ else panel.append(frame)
  }
  el('retryQuote').onclick=refreshLive
  refreshLive()
@@ -207,7 +231,7 @@ let poolSort={key:'gain',dir:-1}
 let tick=0
 async function load(d){
  const id=++tick
- try{const a=await get('records/'+d);if(id!==tick)return;render(a);el('state').textContent='当前报告 '+a.day+'　·　最新存档 '+el('days').options[0].value}
+ try{const a=await get('records/'+d);if(id!==tick)return;render(a);el('state').textContent='当前报告 '+a.day+'　·　最新收盘存档 '+el('days').options[0].value}
  catch{el('state').textContent='报告读取失败，请刷新重试';el('view').textContent=''}
 }
 async function init(){
