@@ -53,26 +53,27 @@ function studyView(s){
  const periods=s.periods.map((p,j)=>'<h3>'+(j?'月度 · 12月28日至1月27日':'20日 · 已过 '+s.n+' 个共同交易日')+'</h3>'+p.map((h,i)=>
  '<article><strong>'+titles[i]+'</strong><p>'+safe(h.decision)+' · 可比批次 '+h.pairs+' · 左减右 '+num(h.delta,' 个百分点')+' · 5日收益差 '+num(h.gain,' 个百分点')+'</p><div class="grid">'+h.sides.map((g,k)=>
  '<div><b>'+labels[i][k]+'　'+(i===1?'再放量率':'成功率')+' '+num(g.rate)+'</b><p>入组 '+g.n+' · 触发 '+g.signals+' · 有效 '+g.valid+' · 等待 '+g.pending+' · 缺失或受限 '+g.miss+'<br>1 / 3 / 5 日均收益 '+g.returns.map(v=>num(v)).join(' / ')+'<br>5日平均最大回撤 '+num(g.dd)+'</p></div>').join('')+'</div></article>').join('')).join('')
- return '<h2 id="study">二波预埋 · 三项假设验证</h2><section>12月29日起独立观察，共 '+s.rows.length+' 条放量入池记录。两期样本重叠，不能重复计票。'+(s.gaps?'交易日记录有缺口，暂停结论。':'')+'<details><summary>分组与期末判定口径</summary><p>入池时锁定分组，原有六股不补判。主营直接相关含产品响应或主营与公告共同匹配，未证实利润。弱关联需明确弱关联证据。成交额组要求同日同题材至少3只。首封组要求时间齐全。未分组不计入该项。</p><p>入池后8个交易日内，用相同的回调量低于入池启动日且逐日递减，缓调3至4日首次收阳条件观察，风险股只做模拟。次日开盘至第5日收盘收益为正算成功，未扣费。再放量指5日内至少一天收涨且量较前日增加20%，仅作资金回流代理。未触发不算交易，停牌、一字板等单列。回撤按收盘路径计算。</p><p>同日同题材两边都有有效数据才计算差值，各批等权。每边至少10个有效样本、5批、3个日期，无缺失且已到期，左组领先至少10个百分点、收益差为正且六成批次领先才列为候选。阈值属研究设定，不自动改交易规则。</p></details>'+periods+
+ return '<h2 id="study">二波预埋 · 三项假设验证</h2><section>12月29日起独立观察，共 '+s.rows.length+' 条放量入池记录。两期样本重叠，不能重复计票。'+(s.gaps?'交易日记录有缺口，暂停结论。':'')+'<details><summary>分组与期末判定口径</summary><p>入池时锁定分组，原有六股不补判。主营直接相关含产品响应或主营与公告共同匹配，未证实利润。弱关联需明确弱关联证据。成交额组要求同日同题材至少3只。首封组要求时间齐全。未分组不计入该项。</p><p>入池后8个交易日内，用相同的缓调3至4日，量低于启动日并递减，末日回升不超过20%时另核分时承接首次收阳条件观察，风险股只做模拟。次日开盘至第5日收盘收益为正算成功，未扣费。再放量指5日内至少一天收涨且量较前日增加20%，仅作资金回流代理。未触发不算交易，停牌、一字板等单列。回撤按收盘路径计算。</p><p>同日同题材两边都有有效数据才计算差值，各批等权。每边至少10个有效样本、5批、3个日期，无缺失且已到期，左组领先至少10个百分点、收益差为正且六成批次领先才列为候选。阈值属研究设定，不自动改交易规则。</p></details>'+periods+
  '<details><summary>逐股核对分组与结果</summary>'+s.rows.map(t=>'<p>'+safe(t.start)+' '+safe(t.name)+' · '+safe(t.theme)+'<br>'+t.sides.map((v,i)=>v==null?'未分组':labels[i][v]).join(' / ')+'<br>'+safe(t.done||t.trigger||'等待形态')+(t.shadow?' · 仅模拟':'')+' · '+safe(t.windows?.[2]?.state||'未到期')+' '+num(t.windows?.[2]?.r)+'</p>').join('')+'</details></section>'
 }
 
 function render(a){
- const p=a.plan||{}, v=a.verify, focus=p.focus||[], waves=a.waves||[]
+ const p=a.plan||{}, v=a.verify, focus=p.focus||[], waves=a.tracking||a.waves||[]
  const rows=v.rows.filter(x=>x.group==='期内观察'&&x.windows[0]?.state==='已核')
  const warnings=(p.news||[]).filter(x=>/较小|风险|起步阶段/.test(x.title))
 
  function risk(name){return warnings.filter(e=>e.title.includes(name)).map(e=>'<p class="risk">盘后核对 · '+link(e)+'</p>').join('')}
  const scan=a.scan
- const alerts=waves.filter(x=>x.alert)
- const active=waves.filter(x=>!x.normal)
+ const alerts=waves.filter(x=>x.alert&&(!x.pool||x.pool==='正式'))
+ const official=(a.waves||[]).filter(x=>!/(ST|退市)/i.test(x.name))
+ const active=official.filter(x=>!x.normal)
  const added=active.filter(x=>x.auto&&x.start===a.day)
  const direct=added.filter(x=>x.event?.level==='公司事件')
  const industry=added.filter(x=>x.event?.level!=='公司事件')
  const names=list=>list.map(x=>x.name).join('、')||'暂无'
  function waveCard(x){
    const evidence=x.event?'<p>'+safe(x.event.level)+' · '+safe(x.event.time)+'<br>'+link(x.event)+'</p>':''
-   const volume=x.auto?'<p>启动量为前五日均量的 <b>'+safe(x.ratio)+' 倍</b> · 成交 '+safe(x.amount)+' 亿元<br>涨停日 '+safe(x.start)+' · '+safe(x.first)+' 首封</p>':''
+   const volume=x.auto?'<p>启动量为前五日均量的 <b>'+safe(x.ratio)+' 倍</b> · 成交 '+safe(x.origin?.amount??x.amount)+' 亿元<br>启动日 '+safe(x.start)+' · '+safe(x.first)+' 首封</p>':''
    const condition=x.check?.grade==='弱关联'?'弱关联，暂停预埋':x.alert?'重点复核 · 缩量缓调后首次收阳':x.status
    const extra=x.draw!=null?'回撤 '+pct(x.draw)+' · 日均 '+pct(x.slope)+' · '+(x.red?'收阳':'未收阳'):''
    const c=x.check||{}
@@ -80,7 +81,7 @@ function render(a){
    const flow='<p>启动前五日均成交额 '+safe(x.meanCash)+' 亿元 · 启动日 '+safe(x.cashRatio)+' 倍'+(x.rank?' · 同日同题材活跃样本成交额第 '+x.rank+' / '+x.peers+(x.early?' · 最早已知首封':''):'')+'。成交额衡量活跃度，不能据此确认主力净流入。</p>'
    const proof=flow+'<h3>'+safe(c.grade||'暂无核验')+'</h3><p>'+safe(c.asof||a.day)+' · '+safe(c.why||'尚无业务核验记录')+' '+(c.url?source(c.url,'产品依据'):'')+'</p><p>'+safe(c.period)+' 收入构成 · '+(c.segments||[]).map(s=>safe(s.segment)+' '+safe(s.share)+'%').join(' / ')+' '+source(c.report,'定期报告')+'</p><p>近30日公告 '+safe(c.count)+' 条，选读重点及最近公告，每份PDF最多前4页。</p>'+(c.docs||[]).map(d=>'<p>'+safe(d.time)+' '+source(d.url,d.title)+(d.word?' · 已读文档 ':' · 已读 '+safe(d.read)+' 页 ')+safe(d.risk||'')+'</p>').join('')
    const r=change(x)
-   return '<details name="watchstock" class="stock"><summary><b>'+safe(x.name)+'</b><span class="'+(r>0?'up':r<0?'down':'')+'">'+(r==null?'—':(r>0?'+':'')+pct(r))+'</span><time>'+safe(x.start)+'</time></summary><article>'+dailyChart(x,a.day)+'<small>'+safe(x.id)+' · '+safe(x.sector)+' · '+safe(x.theme||x.tag||x.sector)+'</small><p><b>'+safe(condition)+'</b> · '+safe(c.grade||'待核')+(c.missing?' · 缺资料':'')+'</p><b>入池原因 · '+safe(x.start)+'</b><p>'+safe(x.entryText||x.reason||x.kind)+'</p>'+evidence+'<details><summary>量价、业务与公告</summary>'+volume+'<p>回调量逐日递减且持续低于启动日才确认缩量。成交量占入池启动日 '+pct(x.volPct)+(x.volumePath?.length>1?' · 回调各日占比 '+x.volumePath.map(v=>pct(v)).join(' → '):'')+' · 回调 '+safe(x.age)+' 日<br>启动低点 '+safe(x.low)+' 元 · 高点 '+safe(x.origin?.high??x.high)+' 元<br>'+extra+'</p>'+proof+risk(x.name)+'</details></article></details>'
+   return '<details name="watchstock" class="stock"><summary><b>'+safe(x.name)+'</b><span class="'+(r>0?'up':r<0?'down':'')+'">'+(r==null?'—':(r>0?'+':'')+pct(r))+'</span><time>'+safe(x.start)+'</time></summary><article>'+dailyChart(x,a.day)+'<small>'+safe(x.id)+' · '+safe(x.sector)+' · '+safe(x.theme||x.tag||x.sector)+'</small><p><b>'+safe(condition)+'</b> '+safe(x.poolReason||'')+(x.rebound?(x.support===true?' · 承接通过':x.support===false?' · 承接不足':' · 缺分时'):'')+' · '+safe(c.grade||'待核')+(c.missing?' · 缺资料':'')+'</p><b>入池原因 · '+safe(x.start)+'</b><p>'+safe(x.entryText||x.reason||x.kind)+(x.volumeRatios?' · 对比5、10、20日均量 '+x.volumeRatios.map(v=>v??'待核').join(' / ')+' 倍':'')+'</p>'+evidence+'<details><summary>量价、业务与公告</summary>'+volume+'<p>以入池日为100%，末日小幅回量需核承接。成交量占入池启动日 '+pct(x.volPct)+(x.volumePath?.length>1?' · 回调各日占比 '+x.volumePath.map(v=>pct(v)).join(' → '):'')+' · 回调 '+safe(x.age)+' 日<br>启动低点 '+safe(x.low)+' 元 · 高点 '+safe(x.origin?.high??x.high)+' 元<br>'+extra+'</p>'+proof+risk(x.name)+'</details></article></details>'
  }
  function group(label,list,open){
    if(!list.length)return ''
@@ -95,7 +96,7 @@ function render(a){
  const themes=[...new Set(waves.map(x=>x.theme||x.sector).filter(Boolean))]
  function showPool(){
   const {key,dir}=poolSort
-  const list=waves.filter(x=>!el('theme').value||(x.theme||x.sector)===themes[+el('theme').value])
+  const list=waves.filter(x=>(x.pool||'正式')===el('poolType').value&&(!el('theme').value||(x.theme||x.sector)===themes[+el('theme').value]))
   list.sort((x,y)=>{
    const l=change(x),r=change(y)
    const diff=l==null||r==null?Number(l==null)-Number(r==null):(l-r)*(key==='gain'?dir:-1)
@@ -109,12 +110,14 @@ function render(a){
    b.onclick=()=>{poolSort={key:b.value,dir:key===b.value?-dir:-1};showPool()}
   }
   el('theme').onchange=showPool
+  el('poolType').onchange=()=>{el('theme').value='';showPool()}
  }
- const codes=[...new Set(waves.map(x=>x.id.slice(2)).filter(t=>/^\d{6}$/.test(t)))]
+ const codes=[...new Set(official.map(x=>x.id.slice(2)).filter(t=>/^\d{6}$/.test(t)))]
  const download=codes.length?'<a style="float:right;font-size:13px;font-weight:400" download="个股观察池.txt" href="data:text/plain;charset=utf-8,'+encodeURIComponent(codes.join('\r\n')+'\r\n')+'">导出代码 ↓</a>':''
- const fresh=waves.filter(x=>x.start===a.day&&x.id&&codes.includes(x.id.slice(2))).map(x=>x.id.slice(2))
+ const fresh=official.filter(x=>(x.newAdmission??(x.start===a.day))&&x.id&&codes.includes(x.id.slice(2))).map(x=>x.id.slice(2))
  const transfer='<details id="transfer"><summary>同花顺 · 复制代码</summary><button id="fresh" '+(fresh.length?'':'disabled')+'>当日入池 '+fresh.length+'</button> <button id="allCodes">全部 '+codes.length+'</button> '+download+'<div role="status" id="copyResult"></div><textarea aria-label="股票代码" readonly hidden style="width:100%;height:5em"></textarea></details>'
- const watch='<section class="pool"><div class="cols"><select id="theme" aria-label="按题材筛选"><option value="">全部股票</option>'+themes.map((t,i)=>'<option value="'+i+'">'+safe(t)+'</option>').join('')+'</select><button value="gain"></button><button value="date"></button></div><div id="poolRows"></div></section>'+group('今日淘汰',scan?.exits||[],false)
+ const categories=['正式','待核','暂停','长期','研究'].map(k=>'<option value="'+k+'">'+k+' · '+waves.filter(x=>(x.pool||'正式')===k).length+'</option>').join('')
+ const watch='<section class="pool"><select aria-label="观察池分类" id="poolType">'+categories+'</select><div class="cols"><select id="theme" aria-label="按题材筛选"><option value="">全部股票</option>'+themes.map((t,i)=>'<option value="'+i+'">'+safe(t)+'</option>').join('')+'</select><button value="gain"></button><button value="date"></button></div><div id="poolRows"></div></section>'+group('今日淘汰',scan?.exits||[],false)
  const outcomes=(scan?.signals||[]).map(x=>'<p>'+safe(x.name)+' · '+safe(x.signal)+'<br>'+x.windows.map(w=>w.n+'日 '+(w.state==='已核'?pct(w.r)+' / '+pct(w.ex)+' / '+pct(w.dd):safe(w.state))).join('<br>')+'</p>').join('')
  const comparison=(scan?.compare||[]).map(g=>'<p>'+safe(g.d)+' · '+g.n+'日 · '+(g.selected?'放量入池':'未匹配事件的普通涨停')+' · 次日开盘起平均收益 '+(g.avg==null?'待核':pct(g.avg))+' · 有效 '+g.valid+'/'+g.count+'</p>').join('')
  const audit=scan?'<details><summary>查看 '+scan.sealed+' 只涨停股的逐股筛查依据</summary><p>沪深北股票池 '+scan.total+' 只，有效收盘及限价 '+scan.coverage+' 只。东方财富 '+scan.east+' 只，同花顺 '+scan.ths+' 只。快讯覆盖'+(scan.complete?'至前一交易日收盘':'有缺口')+'。放量研究线为启动日前五日均量的 1.5 倍。重点提醒需回调 3 至 4 日、缩量首次收阳、回撤不超过 8%、日均不超过 2%，均为待验证参数。行业事件须核实公司业务联系。</p>'+(scan.missing?.length?'<p>收盘或限价缺失，未计入 '+safe(scan.missing.join('、'))+'</p>':'')+scan.audit.map(x=>'<div class="line">'+safe(x.name)+'　'+safe(x.ratio)+' 倍　'+safe(x.reason)+(x.business?' · '+safe(x.business):'')+'<br><small>'+safe(x.tag||'暂无行业标签')+'</small></div>').join('')+'</details>':''
@@ -125,7 +128,10 @@ function render(a){
  const text=(a.text||'此日只留存了跟踪明细。').replace(/^#+ /gm,'')
  const recap=(a.recheck||[]).map(g=>g.title+' · 原放量组 '+g.changes.length+' 只，涨 '+g.up+'，跌 '+g.down+'，平 '+(g.changes.length-g.up-g.down-g.missing)+'，缺 '+g.missing+'。同题材新事件放量入池 '+names(g.newLeaders.map(name=>({name})))+'。原催化到期，资金延续另核。')
  const breadth=a.breadth
+ const ledger='<details><summary>退出、漏选与模拟持有 · '+(a.ledger||[]).length+' 条</summary><p>第1、3、5、10、20日毛收益。模拟自次日开盘计，其他自记录日收盘计。— 表示未到期。模拟退出净值按往返费用与滑点合计0.20个百分点估算。</p>'+(a.outcomes||[]).map(g=>'<p>'+safe(g.key)+' · 5日到期 '+g.valid+'/'+g.n+' · 正收益 '+g.wins+' · 均值 '+(g.valid?pct(g.sum/g.valid):'待核')+'</p>').join('')+(a.ledger||[]).map(t=>'<p>'+safe(t.date)+' '+safe(t.name)+' · '+safe(t.type)+' · '+safe(t.reason||t.sale?.reason||t.intent?.reason||'待跟踪')+'<br>'+safe(t.gap||((t.windows||[]).map(v=>v==null?'—':pct(v)).join(' / ')||'未到期'))+(t.sale?' · 模拟退出 '+safe(t.sale.day)+' '+pct(t.sale.gross)+' · 估算净收益 '+pct(t.sale.net):'')+(t.best!=null?' · 最高 '+pct(t.best)+' 最低 '+pct(t.worst):'')+'</p>').join('')+'</details>'
  const brief=[
+   ...(a.version?['正式池 '+official.length+' · 新增 '+fresh.length+' · 待核 '+waves.filter(x=>x.pool==='待核').length+' · 暂停 '+waves.filter(x=>x.pool==='暂停').length]:[]),
+   ...waves.filter(x=>x.pendingLow!=null).map(x=>x.name+'　暂停，次日收盘核对 '+x.pendingLow+' 元'),
    ...(breadth?.n?['市场广度　上涨占 '+pct(100*breadth.up/breadth.n)+' · 中位数 '+pct(breadth.median)]:[]),
    ...recap,
    ...waves.filter(x=>x.check?.pending&&x.age===0).map(x=>x.name+'　行业消息与公司业务关联待核，暂停预埋。'),
@@ -137,14 +143,14 @@ function render(a){
  ].join('\n')||text.slice(0,230)
  const why=p.reason||a.action||'请查看历史原文'
  const title=p.action||a.regime||'历史复盘'
- el('view').innerHTML='<section class="hero"><small>'+safe(dates)+'　·　'+safe(a.regime||'历史记录')+'</small><h1>'+safe(title)+'</h1><p>'+safe(why)+'</p><a href="#focus">'+safe(focus.map(x=>x.name).join('、')||'本日新增方向证据不足')+'</a>　<a href="#watch">跟踪 '+waves.length+' 只二波观察股</a></section>'+
+ el('view').innerHTML='<section class="hero"><small>'+safe(dates)+'　·　'+safe(a.regime||'历史记录')+'</small><h1>'+safe(title)+'</h1><p>'+safe(why)+'</p><a href="#focus">'+safe(focus.map(x=>x.name).join('、')||'本日新增方向证据不足')+'</a>　<a href="#watch">跟踪 '+official.length+' 只正式观察股</a></section>'+
  notice+'<section id="report"><h3>'+dates+'　收盘复盘报告</h3><pre>'+safe(brief)+'</pre><details id="full"><summary>展开完整复盘原文与验证条件</summary><pre>'+safe(text)+'</pre></details></section>'+
  '<h2 id="focus">明天关注什么</h2><p>先看前排能否带动同方向个股，再核对板块能否跑赢沪指。明天没有板块异动和资金进攻，撤下原催化。股票按量价和快讯关联筛查，业务受益程度另核。</p><div class="grid">'+(cards||'暂无同时满足条件的新方向，继续复核已有观察股。')+'</div><p>'+safe((p.prior||[]).join('。'))+'</p>'+
  '<h2 id="watch">个股观察池</h2><section id="quotes"></section><h3>'+safe(a.day)+' 收盘档案 · 涨跌幅与日K</h3>'+transfer+(watch||'本期缺少跟踪数据')+audit+(comparison?'<details><summary>入池与普通涨停对照</summary>'+comparison+'</details>':'')+'<details><summary>预埋信号后 1、3、5 日验证</summary>次日开盘起算，依次展示收益、相对沪深300超额和收盘路径最大回撤。'+(outcomes||'尚无已触发的重点信号。')+'</details>'+
  '<h2 id="news">消息与反证</h2><section><small>'+safe(p.coverage||'该日未归档快讯')+'</small>'+(news||'<p>暂无已核对的相关消息</p>')+'</section>'+
- studyView(a.study)+'<h2 id="verify">上一轮判断兑现了吗</h2><section>共同交易日 '+v.dayCount+' / 20　·　月度有效方向原判 '+v.valid+' 次<p>期内首日已核 '+rows.length+' 项，正收益 '+rows.filter(x=>x.windows[0].r>0).length+' 项，跑赢沪深300的有 '+rows.filter(x=>x.windows[0].ex>0).length+' 项。</p><details><summary>逐项查看原始依据、各期收益及失效记录</summary><div class="scroll"><table><tr><th>标的</th><th>入选日</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>原判</th></tr>'+v.rows.map(x=>'<tr><td>'+safe(x.n)+'</td><td>'+safe(x.date)+'</td>'+x.windows.map(w=>'<td>'+(w.state==='已核'?pct(w.r):safe(w.state))+'</td>').join('')+'<td>'+safe(x.reason)+'</td></tr>').join('')+'</table></div>'+a.follow.filter(x=>x.fail).map(x=>safe(x.n)+' · '+safe(x.fail)+' '+safe(x.state)).join('<br>')+'</details></section>'
+ studyView(a.study)+ledger+'<h2 id="verify">上一轮判断兑现了吗</h2><section>共同交易日 '+v.dayCount+' / 20　·　月度有效方向原判 '+v.valid+' 次<p>期内首日已核 '+rows.length+' 项，正收益 '+rows.filter(x=>x.windows[0].r>0).length+' 项，跑赢沪深300的有 '+rows.filter(x=>x.windows[0].ex>0).length+' 项。</p><details><summary>逐项查看原始依据、各期收益及失效记录</summary><div class="scroll"><table><tr><th>标的</th><th>入选日</th><th>1日</th><th>3日</th><th>5日</th><th>10日</th><th>20日</th><th>原判</th></tr>'+v.rows.map(x=>'<tr><td>'+safe(x.n)+'</td><td>'+safe(x.date)+'</td>'+x.windows.map(w=>'<td>'+(w.state==='已核'?pct(w.r):safe(w.state))+'</td>').join('')+'<td>'+safe(x.reason)+'</td></tr>').join('')+'</table></div>'+a.follow.filter(x=>x.fail).map(x=>safe(x.n)+' · '+safe(x.fail)+' '+safe(x.state)).join('<br>')+'</details></section>'
  showPool()
- mountLive(waves,a.day)
+ mountLive(official,a.day)
  for(const [id,list] of [['fresh',fresh],['allCodes',codes]])el(id).onclick=async()=>{
   const box=el('transfer').querySelector('textarea')
   box.value=list.join(' ')
@@ -209,13 +215,15 @@ function mountLive(waves,day){
  const via=String(data?.[id]||'').split('~'),stored=String(cloud[id]||'').split('~')
  const useLocal=via[2]===id.slice(2)&&via[30]?.slice(0,8)===today&&via[30]>(stored[30]||'')&&+via[3]>0&&+via[4]>0
  const f=useLocal?via:stored,stamp=f[30]||'',price=+f[3],base=+f[4],m=+stamp.slice(8,10)*60 + Number(stamp.slice(10,12))
- const name=safe(waves.find(x=>x.id===id).name)
+ const member=waves.find(x=>x.id===id)
+ const name=safe(member.name)
  if(f[2]!==id.slice(2)||!/^\d{14}$/.test(stamp)||stamp.slice(0,8)!==today||!(price>0&&base>0)||m>minute+1)return {html:'<tr><td>'+name+'</td><td colspan="5">当日报价缺失</td></tr>',gain:-Infinity}
  valid++
  const lag=(minute>690&&minute<780?690:Math.min(minute,900))-m>5
  if(lag)late++
  const gain=100*(price/base-1)
- return {gain,html:'<tr><td>'+name+'</td><td>'+price.toFixed(2)+'</td><td style="color:'+(gain>0?'#bf3932':gain<0?'#137658':'inherit')+'">'+pct(gain)+'</td><td>'+(f[6]&&Number.isFinite(+f[6])?(Number(f[6])/(useLocal&&/^sh68[89]/.test(id)?100:1)).toLocaleString():'—')+'</td><td>'+stamp.slice(8).match(/../g).join(':')+(lag?' 延迟':'')+'</td></tr>'}
+ const watchSupport=!lag&&member.age>=2&&member.age<=3&&+f[5]>0&&price>+f[5]&&gain>0
+ return {gain,html:'<tr><td>'+name+(watchSupport?'<br><small>回调翻红 · 待核承接</small>':'')+'</td><td>'+price.toFixed(2)+'</td><td style="color:'+(gain>0?'#bf3932':gain<0?'#137658':'inherit')+'">'+pct(gain)+'</td><td>'+(f[6]&&Number.isFinite(+f[6])?(Number(f[6])/(useLocal&&/^sh68[89]/.test(id)?100:1)).toLocaleString():'—')+'</td><td>'+stamp.slice(8).match(/../g).join(':')+(lag?' 延迟':'')+'</td></tr>'}
  })
  status.textContent=source+' · '+now.toISOString().slice(0,10)+' · 当日报价 '+valid+'/'+ids.length+(late?' · 延迟 '+late:'')+(valid?'':' · 暂无有效数据，请检查休市或数据源')
  rows.innerHTML='<table><thead><tr><th>股票</th><th>现价</th><th>较昨收</th><th>成交量(手)</th><th>报价时间</th></tr></thead><tbody>'+list.sort((a,b)=>b.gain-a.gain).map(x=>x.html).join('')+'</tbody></table>'
