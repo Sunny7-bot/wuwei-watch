@@ -36,3 +36,40 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: 用 Chrome 检查线上观察池和历史切换
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node <<'NODE'
+          const {chromium}=require('playwright-core')
+          ;(async()=>{
+            const b=await chromium.launch({channel:'chrome'})
+            try{
+              const p=await b.newPage()
+              p.on('pageerror',e=>console.error(e.message))
+              for(let n=0;n<3;n++){
+                try{
+                  await p.goto('https://sunny7-bot.github.io/wuwei-watch/?build='+Date.now()+'#watch',{waitUntil:'domcontentloaded',timeout:25000})
+                  await p.waitForFunction(()=>document.querySelector('#quoteState')?.innerText.includes('当日报价'),null,{timeout:35000})
+                  const status=await p.locator('#quoteState').innerText()
+                  const count=await p.locator('#liveRows tbody tr').count()
+                  console.log(status,'报价表行数',count)
+                  if(!count||count!==await p.locator('#poolRows .stock').count())throw Error('观察池行数不匹配')
+                  const dates=await p.locator('#days option').allTextContents()
+                  if(dates.length>1){
+                    await p.selectOption('#days',dates[1])
+                    await p.waitForFunction(d=>document.querySelector('#state').innerText.includes('当前报告 '+d),dates[1],{timeout:20000})
+                    console.log('已核验历史切换',dates[1])
+                  }
+                  return
+                }catch(e){console.error(e.message);if(n===2)throw e}
+              }
+            }finally{await b.close()}
+          })().catch(()=>process.exitCode=1)
+          NODE
